@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <title>Bike Display</title>
-<meta name="claude:search" content="A phone dashboard for an air bike. It shows live RPM, watts and calories per hour from a Bluetooth cycling sensor, and runs custom interval workouts with a countdown and a minimum-speed mode that pauses the timer when you slow down. It saves named workouts, keeps a history of sessions, has a 20-minute FTP test, has a guided calibration and a big-number mode, shows heart rate from a Bluetooth chest strap or watch, installs to the home screen, and has a demo mode with simulated pedalling.">
+<meta name="claude:search" content="A phone dashboard for an air bike. It shows live RPM, watts and calories per hour from a Bluetooth cycling sensor, and runs custom interval workouts with a countdown and a minimum-speed mode that pauses the timer when you slow down. It saves named workouts, keeps a history of sessions, has a 20-minute FTP test, has a guided calibration and a big-number mode, shows heart rate from a Bluetooth chest strap or watch, shows pace per 500 m like a Concept2 monitor, has power, pace and speed targets with green, amber and red feedback, installs to the home screen, and has a demo mode with simulated pedalling.">
 <style>
 :root{--bg:#0E1116;--card:#171C24;--btn:#232B36;--fg:#F2F4F7;--mut:#9AA4B2;--acc:#FF6B35;--on:#0E1116;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#F5F6F8;--card:#fff;--btn:#E3E7EC;--fg:#14181F;--mut:#59636F;--acc:#C84A13;--on:#fff;color-scheme:light}}
@@ -34,14 +34,18 @@ details{background:var(--card);border-radius:16px;padding:12px}summary{min-heigh
 label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--btn);color:var(--fg);padding:0 10px;font-size:16px}
 .ov{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}.ov b{font-size:min(40vw,210px);line-height:1}.ov small{font-size:18px}#bc{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+.phase[data-f=ok]{background:#3DDC84;color:#0E1116}.phase[data-f=lo]{background:#FFB020;color:#0E1116}.phase[data-f=hi]{background:#FF5A5F;color:#0E1116}.phase[data-f] small{color:#0E1116}.phase[data-f] #ps{font-size:22px;font-weight:700;letter-spacing:0}
+.ov[data-f=ok]{background:#3DDC84;color:#0E1116}.ov[data-f=lo]{background:#FFB020;color:#0E1116}.ov[data-f=hi]{background:#FF5A5F;color:#0E1116}.ov[data-f] small{color:#0E1116}#hero{cursor:pointer}
 </style></head><body><main>
 <header><h1>Bike display</h1><span class="chip" id="st">Not connected</span></header>
 
 <section id="ride">
-<div class="card hero"><small>CALORIES PER HOUR</small><b id="ch">0</b><small>kcal / hr · <span id="cal"></span></small></div>
+<div class="card hero" id="hero" role="button" tabindex="0" aria-label="Change main readout"><small id="hn">CAL/HR</small><b id="ch">0</b><small><span id="hu">kcal/hr</span> · <span id="cal"></span> · tap to change</small></div>
 <div class="grid">
 <div class="card"><small>WATTS</small><b id="w">0</b></div>
 <div class="card"><small>RPM</small><b id="r">0</b></div>
+<div class="card"><small>PACE /500M</small><b id="pc">–</b></div>
+<div class="card"><small>SPEED KM/H</small><b id="sd">0.0</b></div>
 <div class="card" style="grid-column:span 2"><small>HEART RATE, BPM</small><b id="hr">–</b></div>
 <div class="card"><small>CALORIES</small><b id="c">0.0</b></div>
 <div class="card"><small>MOVING TIME</small><b id="t">0:00</b></div>
@@ -54,6 +58,7 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 <label>Watts at 1 RPM (k)<input id="k_k" type="number" step="any"></label>
 <label>Power curve exponent (n)<input id="k_n" type="number" step="any"></label>
 <label>kcal per hour per watt<input id="k_f" type="number" step="any"></label>
+<label>Speed km/h per pedal RPM<input id="k_sp" type="number" step="any"></label>
 <button class="pri" id="ksave" style="width:100%">Save calibration</button></details>
 </section>
 
@@ -91,12 +96,14 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 
 <section id="run" hidden>
 <h2 id="rl"></h2>
-<div class="card phase" id="ph"><small id="pl"></small><strong id="pt"></strong><div class="bar"><i id="pb"></i></div><small id="ps"></small></div>
+<div class="card phase" id="ph"><small id="pl"></small><strong id="pt"></strong><div class="bar"><i id="pb"></i></div><small id="ps"></small><small id="pg"></small></div>
 <div class="grid">
 <div class="card"><small>CAL / HR</small><b id="rc">0</b></div>
 <div class="card"><small>WATTS</small><b id="rw">0</b></div>
 <div class="card"><small>RPM</small><b id="rr">0</b></div>
 <div class="card"><small>MINIMUM RPM</small><b id="rm">Off</b></div>
+<div class="card"><small>PACE /500M</small><b id="rp">–</b></div>
+<div class="card"><small>SPEED KM/H</small><b id="rs">0.0</b></div>
 <div class="card" style="grid-column:span 2"><small>HEART RATE, BPM</small><b id="rh">–</b></div>
 </div>
 <div class="row"><button class="pri" id="pause">Pause</button><button id="skip">Skip</button><button id="end">End</button><button id="bigr">Big</button></div>
@@ -107,7 +114,7 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let S={ratio:1,k:0.02835,n:2.2,f:3.44,cal:false},w={warm:300,work:30,rest:30,rounds:8,cool:180,min:0};
+let S={ratio:1,k:0.02835,n:2.2,f:3.44,sp:.616,hm:"cal",cal:false},w={warm:300,work:30,rest:30,rounds:8,cool:180,min:0,tm:"none",tv:0,tb:5};
 try{Object.assign(S,JSON.parse(localStorage.getItem("bd-s")||"{}"));Object.assign(w,JSON.parse(localStorage.getItem("bd-w")||"{}"))}catch(e){}
 const sv=()=>{try{localStorage.setItem("bd-s",JSON.stringify(S));localStorage.setItem("bd-w",JSON.stringify(w))}catch(e){}};
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
@@ -130,30 +137,30 @@ live=true;lastRevs=null;st("Connected")}catch(e){st("Couldn’t connect: "+e.mes
 $("demo").onclick=()=>{demo=!demo;$("demo").textContent=demo?"Stop demo":"Demo";st(demo?"Demo mode":live?"Connected":"Not connected")};
 
 const showCal=()=>$("cal").textContent=S.cal?"calibrated":"estimate, not calibrated yet";
-function fillK(){$("k_ratio").value=S.ratio;$("k_k").value=S.k;$("k_n").value=S.n;$("k_f").value=S.f;showCal()}
-$("ksave").onclick=()=>{S.ratio=+$("k_ratio").value||1;S.k=+$("k_k").value;S.n=+$("k_n").value;S.f=+$("k_f").value;S.cal=true;sv();showCal()};
+function fillK(){$("k_ratio").value=S.ratio;$("k_k").value=S.k;$("k_n").value=S.n;$("k_f").value=S.f;$("k_sp").value=S.sp;showCal()}
+$("ksave").onclick=()=>{S.ratio=+$("k_ratio").value||1;S.k=+$("k_k").value;S.n=+$("k_n").value;S.f=+$("k_f").value;S.sp=+$("k_sp").value||.616;S.cal=true;sv();showCal()};
 
 const F=[["warm","Warm-up",30,0,1800,fmt],["work","Work",5,5,900,fmt],["rest","Rest",5,0,900,fmt],["rounds","Rounds",1,1,30,x=>x],["cool","Cool-down",30,0,1800,fmt],["min","Minimum RPM",5,0,150,x=>x||"Off"]];
 const PRE=[["20-10",{warm:300,work:20,rest:10,rounds:8,cool:180,min:0}],["10-20",{warm:300,work:10,rest:20,rounds:10,cool:180,min:0}],["Norwegian 4x4",{warm:600,work:240,rest:180,rounds:4,cool:300,min:0}]];
 function plan(){const p=[];if(w.warm)p.push({l:"WARM-UP",s:w.warm,m:0,r:0});for(let i=1;i<=w.rounds;i++){p.push({l:"WORK",s:w.work,m:w.min,r:i});if(w.rest)p.push({l:"REST",s:w.rest,m:0,r:i})}if(w.cool)p.push({l:"COOL-DOWN",s:w.cool,m:0,r:0});return p}
 function rb(){$("bf").innerHTML=F.map(([k,n,s,lo,hi,f])=>`<div class="line"><span>${n}</span><span class="step"><button data-k="${k}" data-d="-${s}" aria-label="Decrease ${n}">−</button><b>${f(w[k])}</b><button data-k="${k}" data-d="${s}" aria-label="Increase ${n}">+</button></span></div>`).join("");
-$("tot").textContent=fmt(plan().reduce((a,p)=>a+p.s,0));
+$("bf").innerHTML+=trow();$("tot").textContent=fmt(plan().reduce((a,p)=>a+p.s,0));
 $("pre").innerHTML=PRE.map(([n],i)=>`<button data-p="${i}">${n}</button>`).join("")}
-$("bf").onclick=e=>{const b=e.target.closest("button");if(!b)return;const f=F.find(x=>x[0]===b.dataset.k);w[f[0]]=Math.min(f[4],Math.max(f[3],w[f[0]]+ +b.dataset.d));sv();rb()};
-$("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;Object.assign(w,PRE[+b.dataset.p][1]);sv();rb()};
+$("bf").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t){tact(b);return}const f=F.find(x=>x[0]===b.dataset.k);w[f[0]]=Math.min(f[4],Math.max(f[3],w[f[0]]+ +b.dataset.d));sv();rb()};
+$("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;Object.assign(w,{tm:"none",tv:0,tb:5},PRE[+b.dataset.p][1]);sv();rb()};
 
 function paint(ok){const p=run.ph[run.i];$("ph").dataset.p=p.l;$("pl").textContent=p.l;$("pt").textContent=fmt(Math.ceil(Math.max(0,run.rem)));$("pb").style.width=(100*(1-run.rem/p.s))+"%";
 $("rl").textContent=p.r?"Round "+p.r+" of "+w.rounds:p.l;
-$("ps").textContent=run.paused?"Paused":p.ftp?"Hold the highest steady power you can for the full 20 minutes":p.m>0?(ok?"Counting":"Below "+p.m+" RPM, timer paused"):"";
+const ts=run.paused?null:tstat(p);$("ph").dataset.f=ts?ts.k:"";$("pg").textContent=ts?ts.g:"";$("ps").textContent=run.paused?"Paused":ts?ts.t+(p.m>0&&!ok?" · timer paused below "+p.m+" RPM":""):p.ftp?"Hold the highest steady power you can for the full 20 minutes":p.m>0?(ok?"Counting":"Below "+p.m+" RPM, timer paused"):"";
 $("rm").textContent=p.m>0?p.m:"Off";$("rc").textContent=Math.round(ch);$("rw").textContent=Math.round(watts);$("rr").textContent=Math.round(rpm)}
 function endRun(){const r=run;run=null;try{wl&&wl.release()}catch(e){}let x=null;if(r){if(r.name==="FTP test"&&FT.s>=1195){const a=FT.w/FT.s;x={ftp:Math.round(a*.95),avg:Math.round(a)}}log(r.name,B,x)}show(x?"hist":"build");if(x){$("hmsg").hidden=false;$("hmsg").textContent="FTP test: average "+x.avg+" W over 20 minutes, so estimated FTP is "+x.ftp+" W"+(S.cal?"":" (power is estimated, not calibrated yet)")}}
 function nxt(){beep();run.i++;if(run.i>=run.ph.length){endRun();return}run.rem=run.ph[run.i].s}
-async function start(ph,name){run={ph:ph,i:0,rem:ph[0].s,paused:false,name:name};B=Z();FT={w:0,s:0};show("run");beep();try{wl=await navigator.wakeLock.request("screen")}catch(e){}paint(true)}
-$("go").onclick=()=>{const p=plan();if(p.length)start(p,curName)};
+async function start(ph,name,tg){run={ph:ph,i:0,rem:ph[0].s,paused:false,name:name,tg:tg||null};B=Z();FT={w:0,s:0};show("run");beep();try{wl=await navigator.wakeLock.request("screen")}catch(e){}paint(true)}
+$("go").onclick=()=>{const p=plan();if(p.length)start(p,curName,w.tm&&w.tm!=="none"?{m:w.tm,v:w.tv,b:w.tb/100}:null)};
 $("ftp").onclick=()=>start([{l:"WARM-UP",s:600,m:0,r:0},{l:"TEST",s:1200,m:0,r:0,ftp:1},{l:"COOL-DOWN",s:300,m:0,r:0}],"FTP test");
 function log(n,o,x){if(o.s<5)return;const h=LS("bd-h",[]);h.unshift(Object.assign({t:Date.now(),n:n,s:o.s,c:o.c,ch:o.c*3600/o.s,w:o.w/o.s,r:o.r/o.s,hr:o.hs>5?o.h/o.hs:0},x||{}));SS("bd-h",h.slice(0,200))}
 function rl(){const l=LS("bd-l",[]);$("lib").innerHTML=l.length?l.map((x,i)=>`<div class="line"><button data-i="${i}" data-a="load" style="flex:1;text-align:left">${esc(x.n)}</button><button data-i="${i}" data-a="del" aria-label="Delete ${esc(x.n)}" style="width:48px;padding:0">✕</button></div>`).join(""):"<small>No saved workouts yet.</small>"}
-$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=LS("bd-l",[]),x=l[+b.dataset.i];if(!x)return;if(b.dataset.a==="del"){l.splice(+b.dataset.i,1);SS("bd-l",l)}else{Object.assign(w,x.w);curName=x.n;$("wn").value=x.n;sv()}rl();rb()};
+$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=LS("bd-l",[]),x=l[+b.dataset.i];if(!x)return;if(b.dataset.a==="del"){l.splice(+b.dataset.i,1);SS("bd-l",l)}else{Object.assign(w,{tm:"none",tv:0,tb:5},x.w);curName=x.n;$("wn").value=x.n;sv()}rl();rb()};
 $("wsave").onclick=()=>{const n=($("wn").value||"").trim()||"Workout",l=LS("bd-l",[]).filter(x=>x.n!==n);l.unshift({n:n,w:Object.assign({},w)});SS("bd-l",l.slice(0,30));curName=n;rl()};
 function rh(){const h=LS("bd-h",[]);$("hl").innerHTML=h.length?h.map(e=>`<div class="card"><div class="line"><b style="font-size:18px">${esc(e.n)}</b><small>${new Date(e.t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div><small>${fmt(e.s)} · ${Math.round(e.ch)} kcal/hr avg · ${e.c.toFixed(1)} kcal · ${Math.round(e.w)} W avg · ${Math.round(e.r)} RPM avg${e.hr?" · "+Math.round(e.hr)+" bpm avg":""}${e.ftp?" · FTP about "+e.ftp+" W":""}</small></div>`).join(""):"<small>No sessions yet. Finish a workout, or tap Save ride on the Ride screen.</small>"}
 let cf=0;$("hclear").onclick=()=>{if(!cf){cf=1;$("hclear").textContent="Tap again to clear all";setTimeout(()=>{cf=0;$("hclear").textContent="Clear history"},3000);return}cf=0;$("hclear").textContent="Clear history";SS("bd-h",[]);rh()};
@@ -173,15 +180,34 @@ rpm=demo?Math.max(0,50+35*Math.sin(now/6000)):fan/(S.ratio||1);
 watts=rpm>1?S.k*Math.pow(rpm,S.n):0;ch=watts*S.f;hr=demo?Math.round(105+rpm*.6):(now-hrT>5000?0:hrv);
 if(rpm>1){A.c+=ch*.1/3600;A.s+=.1;A.w+=watts*.1;A.r+=rpm*.1;if(run&&!run.paused){B.c+=ch*.1/3600;B.s+=.1;B.w+=watts*.1;B.r+=rpm*.1}}
 if(hr>0){A.h+=hr*.1;A.hs+=.1;if(run&&!run.paused){B.h+=hr*.1;B.hs+=.1}}
-$("ch").textContent=Math.round(ch);$("w").textContent=Math.round(watts);$("r").textContent=Math.round(rpm);$("c").textContent=A.c.toFixed(1);$("t").textContent=fmt(A.s);extra();
+heroUp();$("w").textContent=Math.round(watts);$("r").textContent=Math.round(rpm);$("c").textContent=A.c.toFixed(1);$("t").textContent=fmt(A.s);extra();
 if(run&&!run.paused){const p=run.ph[run.i],ok=!(p.m>0)||rpm>=p.m;if(ok)run.rem-=.1;if(p.ftp){FT.w+=watts*.1;FT.s+=.1}if(run.rem<=0)nxt();if(run)paint(ok)}
 else if(run)paint(true)},100);
+const pf=v=>{if(!(v>0&&v<600))return"–:––";const t=Math.round(v*10);return Math.floor(t/600)+":"+String(Math.floor(t%600/10)).padStart(2,"0")+"."+t%10};
+const M={cal:{n:"Cal/hr",u:"kcal/hr",f:()=>ch,fmt:Math.round,st:10,d:400,lo:50,hi:1500},
+watts:{n:"Watts",u:"W",f:()=>watts,fmt:Math.round,st:5,d:120,lo:10,hi:800},
+pace:{n:"Pace /500m",u:"/500m",f:()=>watts>=5?500*Math.cbrt(2.8/watts):0,fmt:pf,st:1,d:150,lo:60,hi:420},
+speed:{n:"Speed",u:"km/h",f:()=>rpm*S.sp,fmt:v=>v.toFixed(1),st:.5,d:20,lo:5,hi:60},
+rpm:{n:"RPM",u:"RPM",f:()=>rpm,fmt:Math.round,st:1,d:50,lo:10,hi:150}};
+function heroUp(){const m=M[S.hm]||M.cal;$("hn").textContent=m.n.toUpperCase();$("ch").textContent=m.fmt(m.f());$("hu").textContent=m.u}
+const hcyc=()=>{const k=Object.keys(M);S.hm=k[(k.indexOf(S.hm)+1)%k.length];sv();heroUp()};
+$("hero").onclick=hcyc;$("hero").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hcyc()}};
+function tstat(p){const t=run&&run.tg;if(!t||p.l!=="WORK")return null;const m=M[t.m],c=m.f(),v=t.v;let k;
+if(t.m==="pace")k=c<=0?"lo":c<v*(1-t.b)?"hi":c>v*(1+t.b)?"lo":"ok";else k=c>v*(1+t.b)?"hi":c<v*(1-t.b)?"lo":"ok";
+return{k:k,t:{ok:"On target ✓",lo:"Speed up ▲",hi:"Ease off ▼"}[k],g:"Target "+m.fmt(v)+" "+m.u+" ±"+Math.round(t.b*100)+"% · now "+m.fmt(c)}}
+function trow(){const on=w.tm&&w.tm!=="none",m=on?M[w.tm]:null,st=(t,x,l)=>`<span class="step"><button data-t="${t}" data-d="-1" aria-label="Decrease ${l}">−</button><b>${x}</b><button data-t="${t}" data-d="1" aria-label="Increase ${l}">+</button></span>`;
+return `<div class="line"><span>Work target</span><button data-t="m" style="min-width:150px">${on?m.n:"None"}</button></div>`+(on?`<div class="line"><span>Target ${m.u}</span>${st("v",m.fmt(w.tv),"target")}</div><div class="line"><span>Band ±%</span>${st("b",w.tb+"%","band")}</div>`:"")}
+function tact(b){const t=b.dataset.t,d=+b.dataset.d;
+if(t==="m"){const ks=["none","cal","watts","pace","speed","rpm"];w.tm=ks[(ks.indexOf(w.tm||"none")+1)%ks.length];w.tv=w.tm==="none"?0:M[w.tm].d}
+else if(t==="v"){const m=M[w.tm];w.tv=Math.min(m.hi,Math.max(m.lo,+(w.tv+d*m.st).toFixed(2)))}
+else if(t==="b")w.tb=Math.min(30,Math.max(1,w.tb+d));
+sv();rb()}
 let cm=null,cpts=[],cavg=0,cfv=null,bigOn=false,bigM=0;
-const BM=[["CALORIES PER HOUR",()=>Math.round(ch),"kcal / hr"],["WATTS",()=>Math.round(watts),"W"],["RPM",()=>Math.round(rpm),"RPM"],["HEART RATE",()=>hr||0,"bpm"]],cmsg=t=>$("cmsg").textContent=t;
+const BM=[["CALORIES PER HOUR",()=>Math.round(ch),"kcal / hr"],["WATTS",()=>Math.round(watts),"W"],["RPM",()=>Math.round(rpm),"RPM"],["HEART RATE",()=>hr||0,"bpm"],["PACE /500M",()=>M.pace.fmt(M.pace.f()),"/500m"],["SPEED",()=>M.speed.fmt(M.speed.f()),"km/h"]],cmsg=t=>$("cmsg").textContent=t;
 function extra(){
 if(cm){cm.t+=.1;if(fan>0){cm.s+=fan;cm.n++}$("cb").style.width=Math.min(100,cm.t/15*100)+"%";if(cm.t>=15)doneM()}
-$("cf").textContent=Math.round(fan);$("hr").textContent=hr||"–";$("rh").textContent=hr||"–";
-if(bigOn){const m=BM[bigM];if(run){$("bl").textContent=run.ph[run.i].l;$("bv").textContent=fmt(Math.ceil(Math.max(0,run.rem)));$("bs").textContent=m[0]+": "+m[1]()}else{$("bl").textContent=m[0];$("bv").textContent=m[1]();$("bs").textContent=m[2]}}}
+$("cf").textContent=Math.round(fan);$("hr").textContent=hr||"–";$("rh").textContent=hr||"–";$("pc").textContent=$("rp").textContent=M.pace.fmt(M.pace.f());$("sd").textContent=$("rs").textContent=M.speed.fmt(M.speed.f());
+if(bigOn){const m=BM[bigM];if(run){$("bl").textContent=run.ph[run.i].l;$("bv").textContent=fmt(Math.ceil(Math.max(0,run.rem)));const ts=tstat(run.ph[run.i]);$("big").dataset.f=ts?ts.k:"";$("bs").textContent=ts?ts.t+" · "+ts.g:m[0]+": "+m[1]()}else{$("big").dataset.f="";$("bl").textContent=m[0];$("bv").textContent=m[1]();$("bs").textContent=m[2]}}}
 function doneM(){const a=cm.n?cm.s/cm.n:0;cm=null;if(a<5){cmsg("No fan speed detected. Check the sensor and try again.");return}cavg=a;$("cin").hidden=false;cmsg("Fan speed averaged "+a.toFixed(1)+" RPM. Keep pedalling, read the console now and type its RPM and watts.")}
 function rp(){$("cn").textContent=cpts.length;$("cp").innerHTML=cpts.map(q=>`<small>Fan ${q.f.toFixed(1)} RPM, console ${q.r} RPM, ${q.w} W</small>`).join("<br>")}
 $("gcal").onclick=()=>{cpts=[];cm=null;cfv=null;rp();$("cres").hidden=true;$("cin").hidden=true;$("cb").style.width="0";cmsg(live?"Ready. Pedal steadily, then tap Measure.":"Connect the sensor on the Ride screen first, or use real pedalling with it connected.");show("calib")};
