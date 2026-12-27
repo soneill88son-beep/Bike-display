@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1116">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <title>Bike Display</title>
-<meta name="claude:search" content="A phone dashboard for an air bike. It shows live RPM, watts and calories per hour from a Bluetooth cycling sensor, and runs custom interval workouts with a countdown and a minimum-speed mode that pauses the timer when you slow down. It has a demo mode with simulated pedalling.">
+<meta name="claude:search" content="A phone dashboard for an air bike. It shows live RPM, watts and calories per hour from a Bluetooth cycling sensor, and runs custom interval workouts with a countdown and a minimum-speed mode that pauses the timer when you slow down. It saves named workouts, keeps a history of sessions, has a 20-minute FTP test, has a guided calibration and a big-number mode, shows heart rate from a Bluetooth chest strap or watch, installs to the home screen, and has a demo mode with simulated pedalling.">
 <style>
 :root{--bg:#0E1116;--card:#171C24;--btn:#232B36;--fg:#F2F4F7;--mut:#9AA4B2;--acc:#FF6B35;--on:#0E1116;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#F5F6F8;--card:#fff;--btn:#E3E7EC;--fg:#14181F;--mut:#59636F;--acc:#C84A13;--on:#fff;color-scheme:light}}
@@ -25,11 +28,12 @@ nav{margin-top:auto;display:flex;gap:8px}nav button{flex:1;background:transparen
 .step{display:flex;align-items:center;gap:6px}.step button{width:44px;min-width:44px;padding:0;font-size:22px}.step b{min-width:72px;text-align:center;font-size:20px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-height:44px;font-size:14px}
 .phase{padding:24px;gap:10px}.phase strong{font-size:min(30vw,128px);line-height:1.05}
-.phase[data-p=WORK]{background:var(--acc);color:var(--on)}.phase[data-p=WORK] small{color:var(--on)}
+.phase[data-p=WORK],.phase[data-p=TEST]{background:var(--acc);color:var(--on)}.phase[data-p=WORK] small,.phase[data-p=TEST] small{color:var(--on)}
 .bar{height:10px;border-radius:5px;background:rgba(127,127,127,.3)}.bar i{display:block;height:10px;border-radius:5px;background:currentColor}
 details{background:var(--card);border-radius:16px;padding:12px}summary{min-height:32px}
 label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--btn);color:var(--fg);padding:0 10px;font-size:16px}
+.ov{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}.ov b{font-size:min(40vw,210px);line-height:1}.ov small{font-size:18px}#bc{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
 </style></head><body><main>
 <header><h1>Bike display</h1><span class="chip" id="st">Not connected</span></header>
 
@@ -38,11 +42,14 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 <div class="grid">
 <div class="card"><small>WATTS</small><b id="w">0</b></div>
 <div class="card"><small>RPM</small><b id="r">0</b></div>
+<div class="card" style="grid-column:span 2"><small>HEART RATE, BPM</small><b id="hr">–</b></div>
 <div class="card"><small>CALORIES</small><b id="c">0.0</b></div>
 <div class="card"><small>MOVING TIME</small><b id="t">0:00</b></div>
 </div>
-<div class="row"><button class="pri" id="bt">Connect sensor</button><button id="demo">Demo</button></div>
+<div class="row"><button class="pri" id="bt">Connect sensor</button><button id="hrb">Heart rate</button><button id="demo">Demo</button></div>
+<div class="row"><button id="rsave">Save ride</button><button id="rreset">Reset</button><button id="bigb">Big</button></div>
 <details><summary>Calibration</summary>
+<button id="gcal" style="width:100%">Guided calibration</button>
 <label>Fan turns per pedal turn<input id="k_ratio" type="number" step="any"></label>
 <label>Watts at 1 RPM (k)<input id="k_k" type="number" step="any"></label>
 <label>Power curve exponent (n)<input id="k_n" type="number" step="any"></label>
@@ -53,8 +60,33 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 <section id="build" hidden>
 <h2>Workout</h2>
 <div class="chips" id="pre"></div>
+<button id="ftp">FTP test (20 min)</button>
 <div class="card" id="bf"></div>
-<div class="line"><span><small>TOTAL</small><br><b id="tot" style="font-size:24px"></b></span><button class="pri" id="go" style="min-width:130px">Start</button></div>
+<label>Name<input id="wn" type="text" style="width:55%"></label>
+<div class="row"><button id="wsave">Save workout</button><button class="pri" id="go">Start</button></div>
+<div class="line"><small>TOTAL</small><b id="tot" style="font-size:24px"></b></div>
+<h2 style="font-size:18px">Saved workouts</h2>
+<div id="lib"></div>
+</section>
+
+<section id="hist" hidden>
+<h2>History</h2>
+<div class="card" id="hmsg" hidden></div>
+<div id="hl" style="display:flex;flex-direction:column;gap:12px"></div>
+<button id="hclear">Clear history</button>
+</section>
+
+<section id="calib" hidden>
+<h2>Guided calibration</h2>
+<div class="card"><small>HOW IT WORKS</small><span>Pedal at a steady speed, tap Measure and hold the pace for 15 seconds. Then read your console and type its RPM and watts. Repeat at 4 or 5 different speeds, easy to hard.</span></div>
+<div class="grid"><div class="card"><small>FAN RPM (LIVE)</small><b id="cf">0</b></div><div class="card"><small>POINTS SAVED</small><b id="cn">0</b></div></div>
+<div class="bar"><i id="cb" style="width:0"></i></div>
+<small id="cmsg">Connect the sensor first.</small>
+<button class="pri" id="cmeas">Measure</button>
+<div id="cin" hidden class="card"><label>Console RPM<input id="cr" type="number" inputmode="decimal"></label><label>Console watts<input id="cw" type="number" inputmode="decimal"></label><button class="pri" id="cadd">Save point</button></div>
+<div id="cp"></div>
+<div class="row"><button id="cfit">Fit</button><button id="cback">Back</button></div>
+<div class="card" id="cres" hidden></div>
 </section>
 
 <section id="run" hidden>
@@ -65,11 +97,13 @@ input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--bt
 <div class="card"><small>WATTS</small><b id="rw">0</b></div>
 <div class="card"><small>RPM</small><b id="rr">0</b></div>
 <div class="card"><small>MINIMUM RPM</small><b id="rm">Off</b></div>
+<div class="card" style="grid-column:span 2"><small>HEART RATE, BPM</small><b id="rh">–</b></div>
 </div>
-<div class="row"><button class="pri" id="pause">Pause</button><button id="skip">Skip</button><button id="end">End</button></div>
+<div class="row"><button class="pri" id="pause">Pause</button><button id="skip">Skip</button><button id="end">End</button><button id="bigr">Big</button></div>
 </section>
 
-<nav id="nv"><button id="n1">Ride</button><button id="n2">Workout</button></nav>
+<div class="ov" id="big" hidden><button id="bc">Close</button><small id="bl"></small><b id="bv">0</b><small id="bs"></small></div>
+<nav id="nv"><button id="n1">Ride</button><button id="n2">Workout</button><button id="n3">History</button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -78,7 +112,8 @@ try{Object.assign(S,JSON.parse(localStorage.getItem("bd-s")||"{}"));Object.assig
 const sv=()=>{try{localStorage.setItem("bd-s",JSON.stringify(S));localStorage.setItem("bd-w",JSON.stringify(w))}catch(e){}};
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const st=t=>$("st").textContent=t;
-let live=false,demo=false,fan=0,lastRevs=null,lastT=0,lastCh=0,rpm=0,watts=0,ch=0,cals=0,secs=0,run=null,wl=null;
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},SS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),Z=()=>({s:0,c:0,w:0,r:0,h:0,hs:0});
+let live=false,demo=false,fan=0,lastRevs=null,lastT=0,lastCh=0,rpm=0,watts=0,ch=0,A=Z(),B=Z(),FT={w:0,s:0},curName="Workout",hr=0,hrv=0,hrT=0,run=null,wl=null;
 
 function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.15)}catch(e){}try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
 
@@ -109,26 +144,64 @@ $("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;Object.assi
 
 function paint(ok){const p=run.ph[run.i];$("ph").dataset.p=p.l;$("pl").textContent=p.l;$("pt").textContent=fmt(Math.ceil(Math.max(0,run.rem)));$("pb").style.width=(100*(1-run.rem/p.s))+"%";
 $("rl").textContent=p.r?"Round "+p.r+" of "+w.rounds:p.l;
-$("ps").textContent=run.paused?"Paused":p.m>0?(ok?"Counting":"Below "+p.m+" RPM, timer paused"):"";
+$("ps").textContent=run.paused?"Paused":p.ftp?"Hold the highest steady power you can for the full 20 minutes":p.m>0?(ok?"Counting":"Below "+p.m+" RPM, timer paused"):"";
 $("rm").textContent=p.m>0?p.m:"Off";$("rc").textContent=Math.round(ch);$("rw").textContent=Math.round(watts);$("rr").textContent=Math.round(rpm)}
-function endRun(){run=null;try{wl&&wl.release()}catch(e){}show("build")}
+function endRun(){const r=run;run=null;try{wl&&wl.release()}catch(e){}let x=null;if(r){if(r.name==="FTP test"&&FT.s>=1195){const a=FT.w/FT.s;x={ftp:Math.round(a*.95),avg:Math.round(a)}}log(r.name,B,x)}show(x?"hist":"build");if(x){$("hmsg").hidden=false;$("hmsg").textContent="FTP test: average "+x.avg+" W over 20 minutes, so estimated FTP is "+x.ftp+" W"+(S.cal?"":" (power is estimated, not calibrated yet)")}}
 function nxt(){beep();run.i++;if(run.i>=run.ph.length){endRun();return}run.rem=run.ph[run.i].s}
-$("go").onclick=async()=>{run={ph:plan(),i:0,rem:0,paused:false};if(!run.ph.length){run=null;return}run.rem=run.ph[0].s;show("run");beep();try{wl=await navigator.wakeLock.request("screen")}catch(e){}paint(true)};
+async function start(ph,name){run={ph:ph,i:0,rem:ph[0].s,paused:false,name:name};B=Z();FT={w:0,s:0};show("run");beep();try{wl=await navigator.wakeLock.request("screen")}catch(e){}paint(true)}
+$("go").onclick=()=>{const p=plan();if(p.length)start(p,curName)};
+$("ftp").onclick=()=>start([{l:"WARM-UP",s:600,m:0,r:0},{l:"TEST",s:1200,m:0,r:0,ftp:1},{l:"COOL-DOWN",s:300,m:0,r:0}],"FTP test");
+function log(n,o,x){if(o.s<5)return;const h=LS("bd-h",[]);h.unshift(Object.assign({t:Date.now(),n:n,s:o.s,c:o.c,ch:o.c*3600/o.s,w:o.w/o.s,r:o.r/o.s,hr:o.hs>5?o.h/o.hs:0},x||{}));SS("bd-h",h.slice(0,200))}
+function rl(){const l=LS("bd-l",[]);$("lib").innerHTML=l.length?l.map((x,i)=>`<div class="line"><button data-i="${i}" data-a="load" style="flex:1;text-align:left">${esc(x.n)}</button><button data-i="${i}" data-a="del" aria-label="Delete ${esc(x.n)}" style="width:48px;padding:0">✕</button></div>`).join(""):"<small>No saved workouts yet.</small>"}
+$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=LS("bd-l",[]),x=l[+b.dataset.i];if(!x)return;if(b.dataset.a==="del"){l.splice(+b.dataset.i,1);SS("bd-l",l)}else{Object.assign(w,x.w);curName=x.n;$("wn").value=x.n;sv()}rl();rb()};
+$("wsave").onclick=()=>{const n=($("wn").value||"").trim()||"Workout",l=LS("bd-l",[]).filter(x=>x.n!==n);l.unshift({n:n,w:Object.assign({},w)});SS("bd-l",l.slice(0,30));curName=n;rl()};
+function rh(){const h=LS("bd-h",[]);$("hl").innerHTML=h.length?h.map(e=>`<div class="card"><div class="line"><b style="font-size:18px">${esc(e.n)}</b><small>${new Date(e.t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div><small>${fmt(e.s)} · ${Math.round(e.ch)} kcal/hr avg · ${e.c.toFixed(1)} kcal · ${Math.round(e.w)} W avg · ${Math.round(e.r)} RPM avg${e.hr?" · "+Math.round(e.hr)+" bpm avg":""}${e.ftp?" · FTP about "+e.ftp+" W":""}</small></div>`).join(""):"<small>No sessions yet. Finish a workout, or tap Save ride on the Ride screen.</small>"}
+let cf=0;$("hclear").onclick=()=>{if(!cf){cf=1;$("hclear").textContent="Tap again to clear all";setTimeout(()=>{cf=0;$("hclear").textContent="Clear history"},3000);return}cf=0;$("hclear").textContent="Clear history";SS("bd-h",[]);rh()};
+$("rsave").onclick=()=>{const t=$("rsave");t.textContent=A.s>=5?"Saved":"Too short to save";log("Ride",A);A=Z();setTimeout(()=>t.textContent="Save ride",1500)};
+$("rreset").onclick=()=>{A=Z()};
 $("pause").onclick=()=>{run.paused=!run.paused;$("pause").textContent=run.paused?"Resume":"Pause"};
 $("skip").onclick=()=>{nxt();if(run)paint(true)};$("end").onclick=endRun;
 
-function show(id){["ride","build","run"].forEach(x=>$(x).hidden=x!==id);$("nv").hidden=id==="run";
-$("n1").setAttribute("aria-current",id==="ride"?"page":"false");$("n2").setAttribute("aria-current",id==="build"?"page":"false");
-if(id==="build")rb();if(id==="run")$("pause").textContent="Pause"}
-$("n1").onclick=()=>show("ride");$("n2").onclick=()=>show("build");
+function show(id){["ride","build","hist","calib","run"].forEach(x=>$(x).hidden=x!==id);$("nv").hidden=id==="run"||id==="calib";$("hmsg").hidden=true;
+[["n1","ride"],["n2","build"],["n3","hist"]].forEach(([b,t])=>$(b).setAttribute("aria-current",id===t?"page":"false"));
+if(id==="build"){rb();rl();$("wn").value=curName}if(id==="hist")rh();if(id==="run")$("pause").textContent="Pause"}
+$("n1").onclick=()=>show("ride");$("n2").onclick=()=>show("build");$("n3").onclick=()=>show("hist");
 
 setInterval(()=>{const now=performance.now();
 if(live&&now-lastCh>2500)fan=0;
 rpm=demo?Math.max(0,50+35*Math.sin(now/6000)):fan/(S.ratio||1);
-watts=rpm>1?S.k*Math.pow(rpm,S.n):0;ch=watts*S.f;
-if(rpm>1){cals+=ch/36000;secs+=.1}
-$("ch").textContent=Math.round(ch);$("w").textContent=Math.round(watts);$("r").textContent=Math.round(rpm);$("c").textContent=cals.toFixed(1);$("t").textContent=fmt(secs);
-if(run&&!run.paused){const p=run.ph[run.i],ok=!(p.m>0)||rpm>=p.m;if(ok)run.rem-=.1;if(run.rem<=0)nxt();if(run)paint(ok)}
+watts=rpm>1?S.k*Math.pow(rpm,S.n):0;ch=watts*S.f;hr=demo?Math.round(105+rpm*.6):(now-hrT>5000?0:hrv);
+if(rpm>1){A.c+=ch*.1/3600;A.s+=.1;A.w+=watts*.1;A.r+=rpm*.1;if(run&&!run.paused){B.c+=ch*.1/3600;B.s+=.1;B.w+=watts*.1;B.r+=rpm*.1}}
+if(hr>0){A.h+=hr*.1;A.hs+=.1;if(run&&!run.paused){B.h+=hr*.1;B.hs+=.1}}
+$("ch").textContent=Math.round(ch);$("w").textContent=Math.round(watts);$("r").textContent=Math.round(rpm);$("c").textContent=A.c.toFixed(1);$("t").textContent=fmt(A.s);extra();
+if(run&&!run.paused){const p=run.ph[run.i],ok=!(p.m>0)||rpm>=p.m;if(ok)run.rem-=.1;if(p.ftp){FT.w+=watts*.1;FT.s+=.1}if(run.rem<=0)nxt();if(run)paint(ok)}
 else if(run)paint(true)},100);
+let cm=null,cpts=[],cavg=0,cfv=null,bigOn=false,bigM=0;
+const BM=[["CALORIES PER HOUR",()=>Math.round(ch),"kcal / hr"],["WATTS",()=>Math.round(watts),"W"],["RPM",()=>Math.round(rpm),"RPM"],["HEART RATE",()=>hr||0,"bpm"]],cmsg=t=>$("cmsg").textContent=t;
+function extra(){
+if(cm){cm.t+=.1;if(fan>0){cm.s+=fan;cm.n++}$("cb").style.width=Math.min(100,cm.t/15*100)+"%";if(cm.t>=15)doneM()}
+$("cf").textContent=Math.round(fan);$("hr").textContent=hr||"–";$("rh").textContent=hr||"–";
+if(bigOn){const m=BM[bigM];if(run){$("bl").textContent=run.ph[run.i].l;$("bv").textContent=fmt(Math.ceil(Math.max(0,run.rem)));$("bs").textContent=m[0]+": "+m[1]()}else{$("bl").textContent=m[0];$("bv").textContent=m[1]();$("bs").textContent=m[2]}}}
+function doneM(){const a=cm.n?cm.s/cm.n:0;cm=null;if(a<5){cmsg("No fan speed detected. Check the sensor and try again.");return}cavg=a;$("cin").hidden=false;cmsg("Fan speed averaged "+a.toFixed(1)+" RPM. Keep pedalling, read the console now and type its RPM and watts.")}
+function rp(){$("cn").textContent=cpts.length;$("cp").innerHTML=cpts.map(q=>`<small>Fan ${q.f.toFixed(1)} RPM, console ${q.r} RPM, ${q.w} W</small>`).join("<br>")}
+$("gcal").onclick=()=>{cpts=[];cm=null;cfv=null;rp();$("cres").hidden=true;$("cin").hidden=true;$("cb").style.width="0";cmsg(live?"Ready. Pedal steadily, then tap Measure.":"Connect the sensor on the Ride screen first, or use real pedalling with it connected.");show("calib")};
+$("cmeas").onclick=()=>{if(demo){cmsg("Turn Demo off first.");return}if(!live){cmsg("Connect the sensor first.");return}$("cin").hidden=true;$("cres").hidden=true;cm={t:0,s:0,n:0};cmsg("Hold a steady pace…")};
+$("cadd").onclick=()=>{const r=+$("cr").value,q=+$("cw").value;if(!(r>0&&q>0)){cmsg("Enter both the console RPM and watts.");return}cpts.push({f:cavg,r:r,w:q});$("cr").value=$("cw").value="";$("cin").hidden=true;$("cb").style.width="0";rp();cmsg(cpts.length<5?"Saved. Change speed and measure again.":"Saved. You can fit now, or add more.")};
+$("cback").onclick=()=>{cm=null;show("ride")};
+$("cfit").onclick=()=>{const P=cpts;if(P.length<3){cmsg("Save at least 3 points first.");return}
+const av=a=>a.reduce((t,v)=>t+v,0)/a.length,x=P.map(q=>Math.log(q.r)),y=P.map(q=>Math.log(q.w)),mx=av(x),my=av(y);let sxy=0,sxx=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)*(v-mx)});
+if(sxx<1e-6){cmsg("Use more different speeds.");return}
+const n=sxy/sxx,k=Math.exp(my-n*mx),rs=P.map(q=>q.f/q.r),ratio=av(rs),err=av(P.map(q=>Math.abs(k*Math.pow(q.r,n)-q.w)/q.w))*100,spread=(Math.max(...rs)-Math.min(...rs))/ratio*100;
+cfv={ratio:ratio,k:k,n:n};$("cres").hidden=false;
+$("cres").innerHTML=`<small>RESULT</small><span>Fan turns per pedal turn: <b style="font-size:18px">${ratio.toFixed(2)}</b></span><span>Power: watts = ${k.toPrecision(3)} × RPM<sup>${n.toFixed(2)}</sup></span><span>Average error ${err.toFixed(1)}%, ratio varies ${spread.toFixed(0)}% between points</span>${(err>15||spread>15)?"<span>Those are high. Check for steady pacing and re-measure the odd point.</span>":""}<button class="pri" id="capply">Apply</button>`;
+$("capply").onclick=()=>{S.ratio=+cfv.ratio.toFixed(3);S.k=+cfv.k.toPrecision(4);S.n=+cfv.n.toFixed(3);S.cal=true;sv();fillK();show("ride")}};
+$("hrb").onclick=async()=>{if(!navigator.bluetooth){st("Bluetooth isn’t available in this page");return}
+try{const d=await navigator.bluetooth.requestDevice({filters:[{services:["heart_rate"]}]});const g=await d.gatt.connect(),sv2=await g.getPrimaryService("heart_rate"),c=await sv2.getCharacteristic("heart_rate_measurement");
+c.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;hrv=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);hrT=performance.now()});
+await c.startNotifications();d.addEventListener("gattserverdisconnected",()=>{hrv=0});$("hrb").textContent="HR connected"}catch(e){st("Couldn’t connect heart rate: "+e.message)}};
+$("bigb").onclick=$("bigr").onclick=()=>{bigOn=true;$("big").hidden=false};
+$("bc").onclick=e=>{e.stopPropagation();bigOn=false;$("big").hidden=true};
+$("big").onclick=()=>{bigM=(bigM+1)%BM.length};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 fillK();show("ride");
 </script></body></html>
