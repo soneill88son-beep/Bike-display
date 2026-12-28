@@ -34,9 +34,9 @@ details{background:var(--card);border-radius:16px;padding:12px}summary{min-heigh
 label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 input{width:96px;min-height:40px;border:0;border-radius:10px;background:var(--btn);color:var(--fg);padding:0 10px;font-size:16px}
 .ov{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}.ov b{font-size:min(40vw,210px);line-height:1}.ov small{font-size:18px}#bc{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
-.phase[data-f=ok]{background:#3DDC84;color:#0E1116}.phase[data-f=lo]{background:#FFB020;color:#0E1116}.phase[data-f=hi]{background:#FF5A5F;color:#0E1116}.phase[data-f] small{color:#0E1116}.phase[data-f] #ps{font-size:22px;font-weight:700;letter-spacing:0}
-.ov[data-f=ok]{background:#3DDC84;color:#0E1116}.ov[data-f=lo]{background:#FFB020;color:#0E1116}.ov[data-f=hi]{background:#FF5A5F;color:#0E1116}.ov[data-f] small{color:#0E1116}#hero{cursor:pointer}
-#bl{font-size:20px;font-weight:700}
+.phase[data-f=ok]{background:#3DDC84;color:#0E1116}.phase[data-f=lo]{background:#FFB020;color:#0E1116}.phase[data-f=hi]{background:#FF5A5F;color:#0E1116}.phase[data-f=ok] small,.phase[data-f=lo] small,.phase[data-f=hi] small{color:#0E1116}.phase[data-f=ok] #ps,.phase[data-f=lo] #ps,.phase[data-f=hi] #ps{font-size:22px;font-weight:700;letter-spacing:0}
+.ov[data-f=ok]{background:#3DDC84;color:#0E1116}.ov[data-f=lo]{background:#FFB020;color:#0E1116}.ov[data-f=hi]{background:#FF5A5F;color:#0E1116}.ov[data-f=ok] small,.ov[data-f=lo] small,.ov[data-f=hi] small{color:#0E1116}#hero{cursor:pointer}
+#bl{font-size:20px;font-weight:700;color:var(--fg)}.ov small{color:var(--mut)}
 </style></head><body><main>
 <header><h1>Bike display</h1><span class="chip" id="st">Not connected</span></header>
 
