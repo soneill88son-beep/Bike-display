@@ -102,6 +102,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--acc)}
 .sess:first-child{border-top:0}.sess small{display:block}.sess svg{width:14px;color:var(--mut)}
 .rec{display:flex;justify-content:space-between;gap:12px;padding:10px 0;align-items:center}.rec+.rec{border-top:1px solid var(--line)}.rec b{font-size:20px;text-align:right}.rec small{display:block}
 .two{display:grid;gap:12px;align-items:start}.two>*{min-width:0}
+#lib{display:grid;gap:12px}#lib .panel{gap:10px}#lib .t{overflow-wrap:anywhere}#lib .t b{font-size:20px;display:block}
 /* big mode and toast */
 .ov{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;cursor:pointer}
 .ov b{font-size:min(44vw,58vh);line-height:.95}.ov .bx{font-size:26px;font-weight:700}.ov .bl{font-size:24px;font-weight:700}.ov small{font-size:19px;color:inherit}
@@ -112,7 +113,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--acc)}
 @media(min-width:900px){
 main{padding:16px 24px 24px}header{padding-bottom:16px}h1{font-size:34px}h1 span{font-size:18px}header .logo{width:80px;height:60px}
 nav{position:static;margin-left:auto;padding:4px;border:1px solid var(--line);border-radius:99px}nav button{flex-direction:row;gap:8px;min-height:48px;border-radius:99px;padding:0 20px;font-size:17px}
-.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two.h{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.two .tpl{grid-template-columns:1fr 1fr}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two.h{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.two .tpl{grid-template-columns:1fr 1fr}#lib{grid-template-columns:1fr 1fr}
 .acts{grid-template-columns:1fr 1fr}.acts>:only-child,.acts>[hidden]+*{grid-column:1/-1}#toast{bottom:28px}}
 /* phone or small tablet on its side */
 @media(orientation:landscape) and (max-height:560px){
@@ -161,19 +162,24 @@ main{padding-top:8px}header{padding:0}header .logo,h1{display:none}nav button{mi
 </section>
 
 <section id="build" hidden>
-<div class="tabs"><button aria-pressed="true">Intervals</button><button aria-pressed="false" id="tabm">Metcon</button></div>
+<div class="tabs"><button data-go="build" aria-pressed="true">Intervals</button><button data-go="mcsec" aria-pressed="false">Metcon</button><button data-go="mine" aria-pressed="false">My workouts</button></div>
 <div class="two"><div class="panel"><h3>Templates</h3><div class="tpl" id="pre"></div>
-<div class="line"><span><b>FTP test</b><small style="display:block">Warm-up, 20 minutes flat out, cool-down</small></span><button id="ftp">Start test</button></div>
-<h3>Saved workouts</h3><div id="lib"></div></div>
+<div class="line"><span><b>FTP test</b><small style="display:block">Warm-up, 20 minutes flat out, cool-down</small></span><button id="ftp">Start test</button></div></div>
 <div class="panel"><h3>Set up</h3><label class="line">Name<input id="wn" type="text" maxlength="40" style="width:62%"></label><div id="bf"></div>
 <div class="line"><span>Total</span><b id="tot" style="font-size:26px"></b></div>
 <div class="row"><button id="wsave">Save workout</button><button class="pri" id="go"><svg class="i f"><use href="#i-play"/></svg>Start</button></div></div></div>
 </section>
 
 <section id="mcsec" hidden>
-<div class="tabs"><button aria-pressed="false" id="tabi">Intervals</button><button aria-pressed="true">Metcon</button></div>
-<div class="two"><div class="panel"><h3>Set up</h3><div id="mcf"></div><small id="mcsum"></small><button class="pri" id="mcgo"><svg class="i f"><use href="#i-play"/></svg>Start metcon</button></div>
+<div class="tabs"><button data-go="build" aria-pressed="false">Intervals</button><button data-go="mcsec" aria-pressed="true">Metcon</button><button data-go="mine" aria-pressed="false">My workouts</button></div>
+<div class="two"><div class="panel"><h3>Set up</h3><label class="line">Name<input id="mn" type="text" maxlength="40" placeholder="Optional" style="width:62%"></label><div id="mcf"></div><small id="mcsum"></small><div class="row"><button id="msave">Save workout</button><button class="pri" id="mcgo"><svg class="i f"><use href="#i-play"/></svg>Start</button></div></div>
 <div class="panel"><h3>Movements</h3><div id="mcl" style="display:grid;gap:10px"></div><div class="row"><button id="mcadd">Add movement</button><button id="mcaddb">Add bike</button></div></div></div>
+</section>
+
+<section id="mine" hidden>
+<div class="tabs"><button data-go="build" aria-pressed="false">Intervals</button><button data-go="mcsec" aria-pressed="false">Metcon</button><button data-go="mine" aria-pressed="true">My workouts</button></div>
+<div id="lib"></div>
+<div class="row"><button data-new="build">New intervals</button><button data-new="mcsec">New metcon</button></div>
 </section>
 
 <section id="run" hidden>
@@ -255,6 +261,8 @@ let w=Object.assign({warm:300,work:30,rest:30,rounds:8,cool:180,min:0},DEF,LS("b
 const sv=()=>{SS("bd-s",S);SS("bd-w",w)};
 let toastT=0;
 function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,3500)}
+
+function toastUndo(t,f){$("toast").textContent=t+" ";const b=document.createElement("button");b.id="undo";b.textContent="Undo";b.style.cssText="margin-left:12px;color:var(--fg)";b.onclick=()=>{f();toast("Restored")};$("toast").append(b);$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,6000)}
 
 /* A session total. g holds one sample a second: [watts, rpm, kcal so far, clock seconds] */
 const Z=()=>({s:0,c:0,w:0,r:0,h:0,hs:0,d:0,mw:0,mr:0,g:[],bw:0,br:0,bt:0,dm:0});
@@ -351,8 +359,8 @@ addEventListener("pagehide",keep);
 function restore(){const o=LS("bd-live",null);if(!o)return;if(o.A&&o.A.s>0&&Date.now()-o.at<72e5)A=Object.assign(Z(),o.A);
   if(o.run||o.MS)pend={run:o.run,MS:o.MS,B:o.B,FT:o.FT,at:o.at};else pend=o.pend||null;showPend()}
 function showPend(){$("rec").hidden=!pend;if(!pend)return;const r=pend.run;$("rect").textContent="Workout interrupted: "+(r?r.name+(r.ph[r.i].r?", round "+r.ph[r.i].r+" of "+r.rounds:""):"metcon, round "+pend.MS.rd)}
-function endPend(){if(!pend)return null;const p=pend;pend=null;showPend();const e=p.run?log(p.run.name,p.B,Object.assign({cf:p.run.cf,end:1},splits(p.run)),p.at):log("Metcon",p.B,{cf:{mc:MC},end:1},p.at);keep();return e}
-$("recgo").onclick=()=>{const p=pend;pend=null;showPend();B=Object.assign(Z(),p.B);FT=p.FT||FT;run=p.run;MS=p.MS;(run||MS).paused=true;show(run?"run":"mc");awake();if(run)paint(true);else mpaint()};
+function endPend(){if(!pend)return null;const p=pend;pend=null;showPend();const e=p.run?log(p.run.name,p.B,Object.assign({cf:p.run.cf,end:1},splits(p.run)),p.at):log(mname(p.MS.mc||MC),p.B,{cf:{mc:p.MS.mc||MC},end:1},p.at);keep();return e}
+$("recgo").onclick=()=>{const p=pend;pend=null;showPend();B=Object.assign(Z(),p.B);FT=p.FT||FT;run=p.run;MS=p.MS;if(MS&&MS.mc){MC=copy(MS.mc);msv()}(run||MS).paused=true;show(run?"run":"mc");awake();if(run)paint(true);else mpaint()};
 $("recend").onclick=()=>{const e=endPend();if(e)showRes(e);else toast("Too short to save")};
 
 /* ---------- interval workouts ---------- */
@@ -377,9 +385,20 @@ $("bf").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=+b.d
 $("bf").onchange=e=>{const v=e.target.value;if(e.target.dataset.t==="u"){w.wu=v;w.wa=v==="cal"?20:v==="m"?500:w.wa}else{w.tm=v;w.tv=v==="none"?0:M[v].d}edited()};
 $("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=PRE[+b.dataset.p];Object.assign(w,DEF,p[2]);curName=p[0];$("wn").value=curName;sv();rb()};
 $("wn").onchange=()=>{curName=$("wn").value.trim()||"Workout";rb()};
-function rl(){const l=LS("bd-l",[]);$("lib").innerHTML=l.length?l.map((x,i)=>`<div class="line"><button data-i="${i}" data-a="load" style="flex:1;justify-content:flex-start">${esc(x.n)}</button><button data-i="${i}" data-a="del" aria-label="Delete ${esc(x.n)}" style="width:48px;padding:0">✕</button></div>`).join(""):"<small>None yet. Set up a workout and tap Save workout.</small>"}
-$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;const l=LS("bd-l",[]),x=l[+b.dataset.i];if(!x)return;if(b.dataset.a==="del"){l.splice(+b.dataset.i,1);SS("bd-l",l)}else{Object.assign(w,DEF,x.w);curName=x.n;$("wn").value=x.n;sv()}rl();rb()};
-$("wsave").onclick=()=>{const n=$("wn").value.trim()||"Workout",l=LS("bd-l",[]).filter(x=>x.n!==n);l.unshift({n,w:Object.assign({},w)});SS("bd-l",l.slice(0,30));curName=n;rl();toast("Saved "+n)};
+/* ---------- my workouts: saved intervals (bd-l) and metcons (bd-ml) in one list ---------- */
+const LK={i:"bd-l",m:"bd-ml"};
+const idesc=c=>{c=Object.assign({},DEF,c);return"Intervals: "+c.rounds+" × "+(c.wu==="s"?fmt(c.work):c.wa+" "+c.wu)+(c.rest?", "+fmt(c.rest)+" rest":"")};
+const lib=()=>["i","m"].flatMap(k=>LS(LK[k],[]).map((x,i)=>({k,i,x}))).sort((a,b)=>(b.x.ts||0)-(a.x.ts||0));
+function rl(){$("lib").innerHTML=lib().map(({k,i,x})=>`<div class="panel" data-k="${k}" data-i="${i}"><div class="t"><b>${esc(x.n)}</b><small>${esc(k==="i"?idesc(x.w):mdesc(x.c))}</small></div><div class="row"><button class="pri" data-a="go">${ico("play",1)}Start</button><button data-a="load">Edit</button><button data-a="del" aria-label="Delete ${esc(x.n)}" style="flex:0 0 48px;padding:0">✕</button></div></div>`).join("")||'<div class="panel"><b>Nothing saved yet</b><small>Set up intervals or a metcon, give it a name and tap Save workout. It will be here whenever you want it.</small></div>'}
+/* Saves under a name; the same name again replaces the earlier version */
+function keepW(k,n,o){const l=LS(LK[k],[]),had=l.some(x=>x.n===n),m=[Object.assign({n,ts:Date.now()},o),...l.filter(x=>x.n!==n)];toast(SS(LK[k],m)?(had?"Updated ":"Saved ")+n+(had?"":" to My workouts"):"Storage is full, so this wasn't saved")}
+$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.closest(".panel").dataset,i=+d.i,l=LS(LK[d.k],[]),x=l[i],a=b.dataset.a;if(!x)return;
+  if(a==="del"){l.splice(i,1);SS(LK[d.k],l);rl();toastUndo("Deleted "+x.n,()=>{const q=LS(LK[d.k],[]);q.splice(i,0,x);SS(LK[d.k],q);rl()});return}
+  if(d.k==="i"){w=Object.assign({},w,DEF,x.w);curName=x.n;sv();a==="go"?goW():show("build")}
+  else{MC=copy(Object.assign({},MD,x.c,{n:x.n}));msv();a==="go"?goM():show("mcsec")}};
+all("[data-new]").forEach(b=>b.onclick=()=>{if(b.dataset.new==="build"){curName="";show("build")}else{MC.n="";msv();show("mcsec")}});
+all("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+$("wsave").onclick=()=>{const n=$("wn").value.trim();if(!n||n==="Workout"){toast("Give it a name first");$("wn").focus();$("wn").select();return}curName=n;keepW("i",n,{w:Object.assign({},w)})};
 const goW=()=>start(plan(),curName,w.tm!=="none"?{m:w.tm,v:w.tv,b:w.tb/100}:null,{w:Object.assign({},w)},w.rounds);
 const goF=()=>start([{l:"WARM-UP",s:600,m:0,r:0},{l:"TEST",s:1200,m:0,r:0,ftp:1},{l:"COOL-DOWN",s:300,m:0,r:0}],"FTP test",null,{ftp:1},0);
 $("go").onclick=()=>{curName=$("wn").value.trim()||"Workout";goW()};$("ftp").onclick=goF;
@@ -411,38 +430,63 @@ $("pause").onclick=()=>{run.paused=!run.paused;paint(true)};
 $("skip").onclick=()=>{nxt(false);if(run)paint(true)};$("end").onclick=()=>endRun(true);
 
 /* ---------- metcons ---------- */
-let MC=Object.assign({fmt:"amrap",mins:15,rounds:5,cap:20,up:false,mv:[{n:"Bike",u:"m",a:1000},{n:"Burpees",u:"reps",a:15},{n:"Dumbbell snatch",u:"reps",a:15}]},LS("bd-mc",{}));
+const copy=o=>JSON.parse(JSON.stringify(o));
+/* fmt: amrap, time or emom. For emom: ev = seconds per round, er = rounds, em = "turn" (one movement each round) or "all" */
+const MD={n:"",fmt:"amrap",mins:15,rounds:5,cap:20,up:false,ev:60,er:12,em:"turn",mv:[{n:"Bike",u:"m",a:1000},{n:"Burpees",u:"reps",a:15},{n:"Dumbbell snatch",u:"reps",a:15}]};
+let MC=Object.assign(copy(MD),LS("bd-mc",{}));
+const mfmt=c=>c.fmt==="amrap"?"AMRAP "+c.mins+" min":c.fmt==="time"?"For time, "+c.rounds+" rounds":c.ev===60?"EMOM "+c.er+" min":"Every "+fmt(c.ev)+" × "+c.er;
+const mname=c=>c.n||(c.fmt==="time"?"For time":mfmt(c));
+const mtxt=m=>m.u==="reps"?m.a+" "+m.n:m.a+" "+m.u+" "+m.n,mdesc=c=>mfmt(c)+": "+c.mv.map(mtxt).join(", ");
+const MF={mins:[1,1,90],rounds:[1,1,30],cap:[1,0,90],ev:[15,15,600],er:[1,1,60]};
 const msv=()=>SS("bd-mc",MC),mamt=m=>m.u==="reps"?m.a+" reps":(MC.up?Math.round(MS.p)+" / "+m.a:Math.max(0,Math.ceil(m.a-MS.p)))+" "+m.u;
 function mrender(){const c=MC;
-  $("mcf").innerHTML=ln("Format",`<button data-m="fmt" style="min-width:140px">${c.fmt==="amrap"?"AMRAP":"For time"}</button>`)+(c.fmt==="amrap"?ln("Minutes",stp("m","mins",c.mins,"minutes")):ln("Rounds",stp("m","rounds",c.rounds,"rounds"))+ln("Time cap, minutes",stp("m","cap",c.cap||"Off","time cap")))+ln("Bike count",`<button data-m="up" style="min-width:140px">${c.up?"Count up":"Count down"}</button>`);
+  const sel=(k,v,l,o)=>`<select data-m="${k}" aria-label="${l}" style="width:178px">${o.map(([a,b])=>`<option value="${a}"${a===v?" selected":""}>${b}</option>`).join("")}</select>`;
+  $("mn").value=c.n;
+  $("mcf").innerHTML=ln("Format",sel("fmt",c.fmt,"Format",[["amrap","AMRAP"],["time","For time"],["emom","EMOM"]]))+(c.fmt==="amrap"?ln("Minutes",stp("m","mins",c.mins,"minutes")):c.fmt==="time"?ln("Rounds",stp("m","rounds",c.rounds,"rounds"))+ln("Time cap, minutes",stp("m","cap",c.cap||"Off","time cap")):ln("New round every",stp("m","ev",fmt(c.ev),"round length"))+ln(c.ev===60?"Minutes":"Rounds",stp("m","er",c.er,"rounds"))+ln("Each round",sel("em",c.em,"Each round",[["turn","One movement"],["all","All movements"]])))+ln("Bike count",`<button data-m="up" style="min-width:140px">${c.up?"Count up":"Count down"}</button>`);
   $("mcl").innerHTML=c.mv.map((m,i)=>`<div class="mc" style="gap:8px;padding:10px"><div class="row" style="width:100%"><input data-i="${i}" data-f="n" type="text" value="${esc(m.n)}" aria-label="Movement name" style="flex:1"><button data-m="del" data-i="${i}" aria-label="Delete ${esc(m.n)}" style="flex:0 0 48px;padding:0">✕</button></div><div class="row" style="width:100%"><input data-i="${i}" data-f="a" type="number" inputmode="numeric" value="${m.a}" aria-label="Amount" style="flex:1"><button data-m="unit" data-i="${i}" style="flex:0 0 120px">${m.u==="reps"?"reps":m.u==="m"?"metres":"calories"}</button></div></div>`).join("");
-  $("mcsum").textContent=c.fmt==="amrap"?"The clock runs for "+c.mins+" minutes and counts your rounds. Each bike count starts when you pedal.":"The clock counts up until all rounds are done. Each bike count starts when you pedal."}
-$("mcf").onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.m,d=+b.dataset.d,c=MC;
-  if(t==="fmt")c.fmt=c.fmt==="amrap"?"time":"amrap";else if(t==="up")c.up=!c.up;else if(t==="mins")c.mins=clamp(c.mins+d,1,90);else if(t==="rounds")c.rounds=clamp(c.rounds+d,1,30);else if(t==="cap")c.cap=clamp(c.cap+d,0,90);msv();mrender()};
+  const ev=c.ev===60?"minute":fmt(c.ev);
+  $("mcsum").textContent=c.fmt==="amrap"?"The clock runs for "+c.mins+" minutes and counts your rounds. Each bike count starts when you pedal.":c.fmt==="time"?"The clock counts up until all rounds are done. Each bike count starts when you pedal.":
+    (c.em==="turn"?"Every "+ev+" you do the next movement in the list, then rest until the clock runs out.":"Every "+ev+" you do the whole list, then rest until the clock runs out.")+" Total time "+fmt(c.ev*c.er)+"."}
+$("mcf").onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.m,f=MF[t];if(t==="up")MC.up=!MC.up;else MC[t]=clamp(MC[t]+b.dataset.d*f[0],f[1],f[2]);msv();mrender()};
+$("mcf").onchange=e=>{MC[e.target.dataset.m]=e.target.value;msv();mrender()};
+$("mn").onchange=()=>{MC.n=$("mn").value.trim();msv()};
+$("msave").onclick=()=>{const n=MC.n=$("mn").value.trim();if(!n){toast("Give it a name first");$("mn").focus();return}if(!MC.mv.length){toast("Add a movement first");return}msv();keepW("m",n,{c:copy(MC)})};
 $("mcl").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;if(b.dataset.m==="del")MC.mv.splice(i,1);else{const k=["reps","m","cal"],m=MC.mv[i];m.u=k[(k.indexOf(m.u)+1)%3]}msv();mrender()};
 $("mcl").onchange=e=>{const t=e.target,m=MC.mv[+t.dataset.i];if(!m)return;if(t.dataset.f==="n")m.n=t.value||"Movement";else m.a=Math.max(1,+t.value||1);msv()};
 $("mcadd").onclick=()=>{MC.mv.push({n:"Movement",u:"reps",a:10});msv();mrender()};
 $("mcaddb").onclick=()=>{MC.mv.push({n:"Bike",u:"m",a:500});msv();mrender()};
-$("tabm").onclick=()=>show("mcsec");$("tabi").onclick=()=>show("build");
-function goM(){if(!MC.mv.length){toast("Add a movement first");return}endPend();run=null;MS={t:0,paused:false,rd:1,i:0,p:0,done:0};B=Z();show("mc");beep();awake();mpaint()}
+
+function goM(){if(!MC.mv.length){toast("Add a movement first");return}endPend();run=null;MS={t:0,paused:false,rd:1,i:0,p:0,done:0,k:0,ok:0,miss:0,hit:0,tb:0,sk:0,mc:copy(MC)};B=Z();show("mc");beep();awake();mpaint()}
 $("mcgo").onclick=goM;
-function mscore(){const bits=MC.mv.slice(0,MS.i).map(m=>m.a+" "+(m.u==="reps"?"":m.u+" ")+m.n),cur=MC.mv[MS.i];if(cur&&cur.u!=="reps"&&MS.p>=1)bits.push(Math.round(MS.p)+" "+cur.u+" "+cur.n+" (partial)");return MS.done+" rounds"+(bits.length?" + "+bits.join(" + "):"")}
-function mend(why){if(!MS)return;const sc=MC.fmt==="time"&&why==="Finished"?"Finished in "+fmt(MS.t):mscore(),nm=MC.fmt==="amrap"?"AMRAP "+MC.mins+" min":"For time",x={sc,cf:{mc:JSON.parse(JSON.stringify(MC))},tt:MS.t};
+/* EMOM: k = movements done this round, ok = round finished early, hit / tb = rounds where the bike target was met / attempted */
+const eBike=c=>c.em==="all"?c.mv.some(m=>m.u!=="reps"):c.mv[MS.i].u!=="reps";
+function eDone(skip){const c=MC;if(MS.ok||(skip&&c.em==="turn")){if(!MS.ok)MS.sk++;MS.t=MS.rd*c.ev;eRound();return}
+  if(skip&&c.mv[MS.i].u!=="reps")MS.miss=1;beep();MS.k++;MS.p=0;
+  if(c.em==="turn"||MS.k>=c.mv.length){MS.ok=1;if(eBike(c)){MS.tb++;if(!MS.miss)MS.hit++}}else MS.i++}
+function eRound(){const c=MC;if(!MS.ok&&eBike(c))MS.tb++;MS.done++;if(MS.rd>=c.er){mend("Finished");return}
+  MS.rd++;MS.k=MS.p=MS.ok=MS.miss=0;MS.i=c.em==="turn"?(MS.rd-1)%c.mv.length:0;beep(1100,.35)}
+const escore=()=>(MS.done-MS.sk)+" of "+MC.er+(MC.ev===60?" minutes":" rounds")+(MS.tb?", bike target met in "+MS.hit+" of "+MS.tb:"");
+function mscore(){if(MC.fmt==="emom")return escore();const bits=MC.mv.slice(0,MS.i).map(m=>m.a+" "+(m.u==="reps"?"":m.u+" ")+m.n),cur=MC.mv[MS.i];if(cur&&cur.u!=="reps"&&MS.p>=1)bits.push(Math.round(MS.p)+" "+cur.u+" "+cur.n+" (partial)");return MS.done+" rounds"+(bits.length?" + "+bits.join(" + "):"")}
+function mend(why){if(!MS)return;const sc=MC.fmt==="time"&&why==="Finished"?"Finished in "+fmt(MS.t):mscore(),nm=mname(MC),x={sc:(MC.n?mfmt(MC)+". ":"")+sc,cf:{mc:JSON.parse(JSON.stringify(MC))},tt:MS.t};
   if(why==="Ended early")x.end=1;else beep();const keepIt=MS.t>=5;MS=null;sleepOk();const e=log(nm,B,x,0,keepIt);keep();if(e)showRes(e,true);else{show("mcsec");toast("Too short to save")}}
-function mnext(){if(!MS)return;beep();MS.i++;MS.p=0;if(MS.i>=MC.mv.length){MS.i=0;MS.rd++;MS.done++;if(MC.fmt==="time"&&MS.done>=MC.rounds)mend("Finished")}}
+function mnext(skip){if(!MS)return;if(MC.fmt==="emom"){eDone(skip===true);if(MS)mpaint();return}beep();MS.i++;MS.p=0;if(MS.i>=MC.mv.length){MS.i=0;MS.rd++;MS.done++;if(MC.fmt==="time"&&MS.done>=MC.rounds)mend("Finished")}}
 function mtick(dt){if(!MS)return;if(!MS.paused){MS.t+=dt;const c=MC,m=c.mv[MS.i];
-    if(m&&m.u!=="reps"&&rpm>1){MS.p+=m.u==="m"?rpm*S.sp/3.6*dt:ch*dt/3600;if(MS.p>=m.a)mnext()}
+    if(m&&m.u!=="reps"&&rpm>1&&!MS.ok){MS.p+=m.u==="m"?rpm*S.sp/3.6*dt:ch*dt/3600;if(MS.p>=m.a)mnext()}
+    if(MS&&c.fmt==="emom"){const left=MS.rd*c.ev-MS.t,n=Math.ceil(left);if(S.cd&&n<Math.ceil(left+dt)&&n>0&&n<=3)beep(600,.08);if(left<=0)eRound()}
     if(MS&&c.fmt==="amrap"&&MS.t>=c.mins*60)mend("Time");else if(MS&&c.fmt==="time"&&c.cap>0&&MS.t>=c.cap*60)mend("Time cap")}
   if(MS)mpaint()}
-const mclk=()=>MC.fmt==="amrap"?fmt2(Math.ceil(Math.max(0,MC.mins*60-MS.t))):fmt2(MS.t);
-function mpaint(){const c=MC,m=c.mv[MS.i],bike=m.u!=="reps",nx=c.mv[(MS.i+1)%c.mv.length];
-  $("mch").textContent=c.fmt==="amrap"?"AMRAP "+c.mins+" min":"For time";$("mck").textContent=mclk();
-  $("mcr").textContent="Round "+MS.rd+(c.fmt==="time"?" of "+c.rounds:"")+", "+MS.done+" completed";
-  $("mcn").textContent=m.n;$("mca").textContent=mamt(m);$("mcb2").style.width=bike?clamp(MS.p/m.a*100,0,100)+"%":"0";
-  $("mcs").textContent=MS.paused?"Paused":bike?(rpm>1?"Counting":"Get on the bike. Counting starts when you pedal"):"Tap Done when you finish";
-  $("mcnx").textContent=nx.n+", "+nx.a+" "+nx.u;$("mcdone").hidden=bike;$("mcdone").textContent="Done: "+m.a+" "+m.n;
+const mclk=()=>MC.fmt==="emom"?fmt2(Math.ceil(Math.max(0,MS.rd*MC.ev-MS.t))):MC.fmt==="amrap"?fmt2(Math.ceil(Math.max(0,MC.mins*60-MS.t))):fmt2(MS.t);
+/* what comes after the current movement; null at the very end of an EMOM */
+function mnx(){const c=MC;if(c.fmt!=="emom")return c.mv[(MS.i+1)%c.mv.length];
+  if(c.em==="all"&&!MS.ok&&MS.i+1<c.mv.length)return c.mv[MS.i+1];if(MS.rd>=c.er)return null;return c.em==="all"?c.mv[0]:c.mv[MS.rd%c.mv.length]}
+function mpaint(){const c=MC,m=c.mv[MS.i],em=c.fmt==="emom",bike=m.u!=="reps",nx=mnx(),R=em&&c.ev===60?"Minute ":"Round ";
+  $("mch").textContent=c.n||(c.fmt==="time"?"For time":mfmt(c));$("mck").textContent=mclk();
+  $("mcr").textContent=em?R+MS.rd+" of "+c.er:"Round "+MS.rd+(c.fmt==="time"?" of "+c.rounds:"")+", "+MS.done+" completed";
+  $("mcn").textContent=MS.ok?"Done, now recover":m.n;$("mca").textContent=MS.ok?"Rest":mamt(m);$("mcb2").style.width=MS.ok?"100%":bike?clamp(MS.p/m.a*100,0,100)+"%":"0";
+  $("mcs").textContent=MS.paused?"Paused":MS.ok?(nx?"Next round starts when the clock hits zero":"Finishes when the clock hits zero"):bike?(rpm>1?"Counting":"Get on the bike. Counting starts when you pedal"):em&&c.em==="turn"?"Tap Done if you like. The next round starts by itself":"Tap Done when you finish";
+  $("mcnx").textContent=nx?nx.n+", "+nx.a+" "+nx.u:"finish";$("mcdone").hidden=bike||!!MS.ok;$("mcdone").textContent="Done: "+m.a+" "+m.n;
   if($("mcp").dataset.x!==String(MS.paused)){$("mcp").dataset.x=MS.paused;$("mcp").innerHTML=pbtn(MS.paused)}}
-$("mcdone").onclick=$("mcskip").onclick=mnext;$("mcend").onclick=()=>mend("Ended early");
+$("mcdone").onclick=()=>mnext();$("mcskip").onclick=()=>mnext(true);$("mcend").onclick=()=>mend("Ended early");
 $("mcp").onclick=()=>{if(MS){MS.paused=!MS.paused;mpaint()}};
 
 /* ---------- saving sessions and working out records ---------- */
@@ -477,7 +521,7 @@ const htab=n=>{$("ht1").setAttribute("aria-pressed",n===1);$("ht2").setAttribute
 $("ht1").onclick=()=>htab(1);$("ht2").onclick=()=>htab(2);
 let clr=0;$("hclear").onclick=()=>{const b=$("hclear");if(!clr){clr=1;b.textContent="Tap again to clear all sessions and records";setTimeout(()=>{clr=0;b.textContent="Clear history"},3000);return}clr=0;b.textContent="Clear history";SS("bd-h",[]);rh()};
 $("rsave").onclick=()=>{const e=log("Ride",A);if(!e){toast("Too short to save");return}A=Z();keep();showRes(e,true)};
-$("rreset").onclick=()=>{const old=A;A=Z();keep();$("toast").innerHTML='Ride reset <button id="undo" style="margin-left:12px;color:var(--fg)">Undo</button>';$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,6000);$("undo").onclick=()=>{A=old;keep();toast("Ride restored")}};
+$("rreset").onclick=()=>{const old=A;A=Z();keep();toastUndo("Ride reset",()=>{A=old;keep()})};
 
 /* ---------- results ---------- */
 let rE=null,rF=false;
@@ -496,7 +540,7 @@ function graphs(g){const el=$("xg");if(!g||!g.w||g.w.length<2){el.innerHTML="<sm
   el.onpointermove=el.onpointerdown=ev=>{const b=G.getBoundingClientRect(),f=clamp((ev.clientX-b.left)/b.width,0,1),i=Math.round(f*(g.w.length-1));D.forEach(([,v,u],k)=>{L[k].style.display="block";L[k].style.left=f*100+"%";R[k].textContent=Math.round(v[i])+" "+u+" at "+fmt(f*g.n)})};
   el.onpointerleave=()=>{L.forEach(x=>x.style.display="none");R.forEach(x=>x.textContent="")}}
 $("xb").onclick=()=>show(rF?"ride":"hist");
-$("xr").onclick=()=>{const c=rE.cf;if(c.ftp)goF();else if(c.mc){MC=JSON.parse(JSON.stringify(c.mc));msv();goM()}else{w=Object.assign({},DEF,c.w);curName=rE.n;sv();goW()}};
+$("xr").onclick=()=>{const c=rE.cf;if(c.ftp)goF();else if(c.mc){MC=copy(Object.assign({},MD,c.mc));msv();goM()}else{w=Object.assign({},DEF,c.w);curName=rE.n;sv();goW()}};
 
 /* ---------- settings and calibration ---------- */
 function fillK(){$("k_ratio").value=S.ratio;$("k_k").value=S.k;$("k_n").value=S.n;$("k_f").value=S.f;$("k_sp").value=S.sp;
@@ -526,7 +570,7 @@ let bigOn=false,bigM=0;const BM=["cal","watts","rpm","hr","pace","speed"];
 function openBig(){bigM=Math.max(0,BM.indexOf(S.hm));bigOn=true;$("big").hidden=false;bigTick()}
 function bigTick(){if(!bigOn)return;const k=BM[bigM],T=run||MS?B:A;let cx="",f="";
   if(run){const p=run.ph[run.i],ts=run.paused?null:tstat(p);cx=p.l+" · "+ru(p,run.rem)+(run.paused?" · Paused":ts?" · "+ts.t:"");f=ts?ts.k:""}
-  else if(MS){const m=MC.mv[MS.i];cx=mclk()+" · "+m.n+" · "+mamt(m)}
+  else if(MS){const m=MC.mv[MS.i];cx=mclk()+(MC.fmt==="emom"?" · "+MS.rd+" of "+MC.er:"")+" · "+(MS.ok?"Rest":m.n+" · "+mamt(m))}
   $("big").dataset.f=f;$("bx").textContent=cx;$("bl").textContent=k==="hr"?"Heart rate, bpm":M[k].t+(k==="speed"?", km/h":"");$("bv").textContent=k==="hr"?hr||"–":now(k);$("bv").style.fontSize=k==="pace"?"min(27vw,50vh)":"";
   $("bs").textContent="Total "+T.c.toFixed(1)+" kcal · "+Math.round(T.d)+" m"}
 const closeBig=()=>{bigOn=false;$("big").hidden=true};
@@ -534,9 +578,9 @@ $("bc").onclick=e=>{e.stopPropagation();closeBig()};$("big").onclick=()=>{bigM=(
 addEventListener("keydown",e=>{if(e.key==="Escape"&&bigOn)closeBig()});
 
 /* ---------- screens ---------- */
-const V=["ride","build","mcsec","run","mc","res","hist","set","calib"],TAB={ride:"n1",build:"n2",mcsec:"n2",res:"n3",hist:"n3",set:"n4"};
+const V=["ride","build","mcsec","mine","run","mc","res","hist","set","calib"],TAB={ride:"n1",build:"n2",mcsec:"n2",mine:"n2",res:"n3",hist:"n3",set:"n4"};
 function show(id){V.forEach(x=>$(x).hidden=x!==id);document.body.dataset.v=id;["n1","n2","n3","n4"].forEach(b=>$(b).setAttribute("aria-current",TAB[id]===b?"page":"false"));scrollTo(0,0);
-  if(id==="build"){$("wn").value=curName;rb();rl()}if(id==="hist"){htab(1);rh()}if(id==="mcsec")mrender();if(id==="set")fillK();if(id==="ride")spark();if(id==="res"&&bigOn)closeBig();drawCards()}
+  if(id==="build"){$("wn").value=curName;rb()}if(id==="mine")rl();if(id==="hist"){htab(1);rh()}if(id==="mcsec")mrender();if(id==="set")fillK();if(id==="ride")spark();if(id==="res"&&bigOn)closeBig();drawCards()}
 $("n1").onclick=()=>show("ride");$("n2").onclick=()=>show("build");$("n3").onclick=()=>show("hist");$("n4").onclick=()=>show("set");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 buildCards();fillK();$("s_hm").value=S.hm;drawSt();restore();show("ride");
