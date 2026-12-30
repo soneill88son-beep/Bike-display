@@ -50,3 +50,27 @@ Cause: the latest version was uploaded as `index_1.html` (48dfd25), a browser-ad
 **Storage:** new keys `bd-z` (zone set-up) and `bd-zl` (saved zone workouts); `mx` in `bd-s`.
 **Tested** with a simulated rider following the advice, three fitness levels: all settled in zone 2. Not tested with a real strap.
 **Next steps:** upload version 6; calibrate when possible; try zones with the real strap.
+
+## 29 Dec 2026, version 7: training days, diary, progress, backup
+**Added**
+- Diary (new main tab): month view, plan, start, edit, move, copy, repeat weekly. Finished days keep each part's result.
+- Training days: any mix of EMOM, AMRAP, for time, intervals, zone, strength (sets, reps, kg, timed rest) and skill timers. A day can be saved to My workouts. An interrupted day can be resumed.
+- Progress tab in History: weekly totals, and watts or pace at the same heart rate.
+- Live comparison with the last attempt at the same workout; targets as a percentage of FTP; two FTP templates.
+- Save and load backup, delete one session, update past sessions after calibration.
+**Decisions**
+- No server: everything still runs from GitHub Pages and stays in the browser. Phone and PC do NOT sync; backup and "Add to this device" is the way across. Real syncing would need an online database and sign-in.
+- "90 min rest" in Sam's example was read as 90 seconds.
+- Heart rate comparison uses steady riding only (watts within about 20% for 90 s, heart rate settled), because heart rate lags in intervals. Rides saved before version 7 have no such data.
+- Each session stores the calibration it was recorded with (`cs`), so recalculation is possible later. Older sessions were stamped with the settings in use when version 7 first opened.
+- While a training day borrows the interval, metcon or zone screens, `stash` holds the user's own set-ups and nothing is written over them.
+- Parts with no pedalling are recorded in the diary but not in bike history.
+**Storage:** new keys `bd-dl` (saved days), `bd-cal` (diary), `bd-dd` (draft day), `bd-bk` (last backup).
+**Tested:** new suite (54 checks) plus all earlier suites. Not tested on a real bike.
+**Next steps:** upload version 7; try a full training day; voice prompts are on hold at Sam's request; decide on syncing.
+
+## 30 Dec 2026, version 8: new logo
+- Sam's "SO" logo replaces the bike drawing and the "Bike Display / Performance Pro" wording in the header. It is stored inside `index.html`, so the page still works when opened by itself.
+- `icon-192.png` and `icon-512.png` are the full supplied design. New `icon-maskable.png` (Android) and `icon-apple.png` (iPhone) are a full-width version of it with the mark smaller, so phones that cut icons to a circle don't clip it.
+- The app is still called "Bike Display" under the home screen icon and in the browser tab (`manifest.json` and `<title>`), pending Sam's choice.
+- `sw.js` cache is now `bike-v8` because the file list changed.
